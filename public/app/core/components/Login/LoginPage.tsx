@@ -42,6 +42,8 @@ const LoginPage = () => {
           disableLoginForm,
           disableUserSignUp,
           login,
+          requiresCode,
+          clearChallenge,
           isLoggingIn,
           changePassword,
           skipPasswordChange,
@@ -63,6 +65,8 @@ const LoginPage = () => {
                     onSubmit={login}
                     loginHint={loginHint}
                     passwordHint={passwordHint}
+                    requiresCode={requiresCode}
+                    clearChallenge={clearChallenge}
                     isLoggingIn={isLoggingIn}
                   >
                     <Stack justifyContent="flex-end">

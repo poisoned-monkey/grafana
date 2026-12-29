@@ -116,6 +116,7 @@ export class GrafanaBootConfig {
   allowOrgCreate = false;
   feedbackLinksEnabled = true;
   disableLoginForm = false;
+  totpEnabled = false;
   defaultDatasource = ''; // UID
   authProxyEnabled = false;
   exploreEnabled = false;

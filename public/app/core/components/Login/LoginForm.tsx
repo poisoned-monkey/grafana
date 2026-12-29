@@ -14,15 +14,26 @@ import { type FormModel } from './LoginCtrl';
 interface Props {
   children: ReactElement;
   onSubmit: (data: FormModel) => void;
+  requiresCode?: boolean;
+  clearChallenge?: () => void;
   isLoggingIn: boolean;
   passwordHint: string;
   loginHint: string;
 }
 
-export const LoginForm = ({ children, onSubmit, isLoggingIn, passwordHint, loginHint }: Props) => {
+export const LoginForm = ({
+  children,
+  onSubmit,
+  requiresCode,
+  clearChallenge,
+  isLoggingIn,
+  passwordHint,
+  loginHint,
+}: Props) => {
   const styles = useStyles2(getStyles);
   const usernameId = useId();
   const passwordId = useId();
+  const codeId = useId();
   const {
     handleSubmit,
     register,
@@ -38,7 +49,10 @@ export const LoginForm = ({ children, onSubmit, isLoggingIn, passwordHint, login
           error={errors.user?.message}
         >
           <Input
-            {...register('user', { required: t('login.form.username-required', 'Email or username is required') })}
+            {...register('user', {
+              onChange: clearChallenge,
+              required: t('login.form.username-required', 'Email or username is required'),
+            })}
             id={usernameId}
             autoFocus
             autoCapitalize="none"
@@ -58,6 +72,18 @@ export const LoginForm = ({ children, onSubmit, isLoggingIn, passwordHint, login
             placeholder={passwordHint || t('login.form.password-placeholder', 'password')}
           />
         </Field>
+        {requiresCode && (
+          <Field label={t('login.form.code-label', 'Authenticator or recovery code')}>
+            <Input
+              id={codeId}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              autoFocus
+              required
+              {...register('code', { required: true, shouldUnregister: true })}
+            />
+          </Field>
+        )}
         <Button
           type="submit"
           data-testid={selectors.pages.Login.submit}

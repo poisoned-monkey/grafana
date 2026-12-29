@@ -2,9 +2,11 @@ import { connect, type ConnectedProps } from 'react-redux';
 import { useMount } from 'react-use';
 
 import { Page } from 'app/core/components/Page/Page';
+import config from 'app/core/config';
 import { type StoreState } from 'app/types/store';
 
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { TwoFactorAuth } from './TwoFactorAuth';
 import { changePassword, loadUser } from './state/actions';
 
 interface OwnProps {}
@@ -36,6 +38,7 @@ export function ChangePasswordPage({ loadUser, isUpdating, user, changePassword 
         {user ? (
           <>
             <ChangePasswordForm user={user} onChangePassword={changePassword} isSaving={isUpdating} />
+            {config.totpEnabled && !user.isExternal && <TwoFactorAuth />}
           </>
         ) : null}
       </Page.Contents>

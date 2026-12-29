@@ -270,6 +270,7 @@ export interface GrafanaConfig {
   externalUserUpgradeLinkUrl: string;
   allowOrgCreate: boolean;
   disableLoginForm: boolean;
+  totpEnabled?: boolean;
   defaultDatasource: string;
   defaultDatasourceManageAlertsUIToggle: boolean;
   defaultAllowRecordingRulesTargetAlertsUIToggle: boolean;

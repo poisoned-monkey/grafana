@@ -13,6 +13,7 @@ const isOauthEnabled = () => {
 export interface FormModel {
   user: string;
   password: string;
+  code?: string;
   email: string;
 }
 
@@ -20,6 +21,8 @@ interface Props {
   resetCode?: string;
 
   children: (props: {
+    requiresCode: boolean;
+    clearChallenge: () => void;
     isLoggingIn: boolean;
     changePassword: (pw: string) => void;
     isChangingPassword: boolean;
@@ -37,6 +40,7 @@ interface Props {
 
 const LoginCtrl = memo(({ resetCode, children }: Props) => {
   const [result, setResult] = useState<LoginDTO | undefined>();
+  const [requiresCode, setRequiresCode] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showDefaultPasswordWarning, setShowDefaultPasswordWarning] = useState(false);
@@ -116,6 +120,11 @@ const LoginCtrl = memo(({ resetCode, children }: Props) => {
           }
         })
         .catch((err) => {
+          if (isFetchError(err) && err.data?.messageId === 'password-auth.totp-required') {
+            setRequiresCode(true);
+            setIsLoggingIn(false);
+            return;
+          }
           const fetchErrorMessage = isFetchError(err) ? getErrorMessage(err) : undefined;
           setIsLoggingIn(false);
           setLoginErrorMessage(fetchErrorMessage || t('login.error.unknown', 'Unknown error occurred'));
@@ -135,6 +144,8 @@ const LoginCtrl = memo(({ resetCode, children }: Props) => {
         disableLoginForm,
         disableUserSignUp,
         login,
+        requiresCode,
+        clearChallenge: () => setRequiresCode(false),
         isLoggingIn,
         changePassword,
         skipPasswordChange: toGrafana,
@@ -156,6 +167,8 @@ function getErrorMessage(err: FetchError<undefined | { messageId?: string; messa
     case 'password-auth.failed':
     case 'password-auth.invalid':
       return t('login.error.invalid-user-or-password', 'Invalid username or password');
+    case 'password-auth.totp-invalid':
+      return t('login.error.invalid-code', 'Invalid or expired code. Check your code or try again later.');
     case 'login-attempt.blocked':
       return t(
         'login.error.blocked',

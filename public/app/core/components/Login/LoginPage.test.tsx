@@ -91,6 +91,49 @@ describe('Login Page', () => {
     expect(await loginRequest.clone().json()).toEqual({ user: 'admin', password: 'test' });
   });
 
+  async function startChallenge() {
+    const requests: unknown[] = [];
+    server.use(
+      customLoginHandler(async ({ request }) => {
+        requests.push(await request.json());
+        if (requests.length === 1) {
+          return HttpResponse.json({ messageId: 'password-auth.totp-required' }, { status: 401 });
+        }
+        return HttpResponse.json({ message: 'Logged in' });
+      })
+    );
+    const { user } = render(<LoginPage />);
+    const username = screen.getByLabelText('Email or username');
+    await user.type(username, 'alice');
+    await user.type(screen.getByLabelText('Password'), 'test');
+    const submit = screen.getByRole('button', { name: 'Log in' });
+    await user.click(submit);
+    return { user, requests, username, submit };
+  }
+
+  it('resubmits credentials with a second factor before redirecting', async () => {
+    const { user, requests, submit } = await startChallenge();
+    const code = await screen.findByLabelText('Authenticator or recovery code');
+    expect(mockLocationAssign).not.toHaveBeenCalled();
+    await user.type(code, '012345');
+    await user.click(submit);
+    await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith('/'));
+    expect(requests).toEqual([
+      { user: 'alice', password: 'test' },
+      { user: 'alice', password: 'test', code: '012345' },
+    ]);
+  });
+
+  it('clears a pending challenge when switching accounts', async () => {
+    const { user, requests, username, submit } = await startChallenge();
+    await user.type(await screen.findByLabelText('Authenticator or recovery code'), 'unused');
+    await user.clear(username);
+    await user.type(username, 'bob');
+    await user.click(submit);
+    await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith('/'));
+    expect(requests[1]).toEqual({ user: 'bob', password: 'test' });
+  });
+
   it('renders social logins correctly', () => {
     config.oauth = {
       okta: {
