@@ -20,7 +20,10 @@ type Form struct {
 	client authn.PasswordClient
 }
 
+type secondFactorKey struct{}
+
 type loginForm struct {
+	Code     string `json:"code"`
 	Username string `json:"user" binding:"Required"`
 	Password string `json:"password" binding:"Required"`
 }
@@ -33,6 +36,9 @@ func (c *Form) Authenticate(ctx context.Context, r *authn.Request) (*authn.Ident
 	form := loginForm{}
 	if err := web.Bind(r.HTTPRequest, &form); err != nil {
 		return nil, errBadForm.Errorf("failed to parse request: %w", err)
+	}
+	if form.Code != "" {
+		ctx = context.WithValue(ctx, secondFactorKey{}, form.Code)
 	}
 	return c.client.AuthenticatePassword(ctx, r, form.Username, form.Password)
 }

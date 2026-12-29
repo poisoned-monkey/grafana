@@ -217,6 +217,7 @@ type FrontendSettingsDTO struct {
 	ApplicationInsightsConnectionString  string              `json:"applicationInsightsConnectionString"`
 	ApplicationInsightsEndpointUrl       string              `json:"applicationInsightsEndpointUrl"`
 	ApplicationInsightsAutoRouteTracking bool                `json:"applicationInsightsAutoRouteTracking"`
+	TOTPEnabled                          bool                `json:"totpEnabled,omitempty"`
 	DisableLoginForm                     bool                `json:"disableLoginForm"`
 	DisableUserSignUp                    bool                `json:"disableUserSignUp"`
 	LoginHint                            string              `json:"loginHint"`

@@ -9,6 +9,8 @@ import (
 	"github.com/grafana/grafana/pkg/apimachinery/errutil"
 	"github.com/grafana/grafana/pkg/infra/log"
 	"github.com/grafana/grafana/pkg/services/authn"
+	"github.com/grafana/grafana/pkg/services/authn/totp"
+	"github.com/grafana/grafana/pkg/services/login"
 	"github.com/grafana/grafana/pkg/services/loginattempt"
 	"github.com/grafana/grafana/pkg/web"
 )
@@ -22,14 +24,15 @@ var (
 var _ authn.PasswordClient = (*Password)(nil)
 
 func ProvidePassword(loginAttempts loginattempt.Service, tracer trace.Tracer, clients ...authn.PasswordClient) *Password {
-	return &Password{loginAttempts, clients, log.New("authn.password"), tracer}
+	return &Password{loginAttempts: loginAttempts, clients: clients, log: log.New("authn.password"), tracer: tracer}
 }
 
 type Password struct {
-	loginAttempts loginattempt.Service
-	clients       []authn.PasswordClient
-	log           log.Logger
-	tracer        trace.Tracer
+	VerifySecondFactor func(context.Context, int64, string) error
+	loginAttempts      loginattempt.Service
+	clients            []authn.PasswordClient
+	log                log.Logger
+	tracer             trace.Tracer
 }
 
 func (c *Password) AuthenticatePassword(ctx context.Context, r *authn.Request, username, password string) (*authn.Identity, error) {
@@ -71,6 +74,19 @@ func (c *Password) AuthenticatePassword(ctx context.Context, r *authn.Request, u
 			continue
 		}
 
+		// Enforce the factor here so HTTP Basic cannot bypass the form challenge.
+		if c.VerifySecondFactor != nil && identity.AuthenticatedBy == login.PasswordAuthModule {
+			id, err := identity.GetInternalID()
+			if err != nil {
+				return nil, err
+			}
+			code, _ := ctx.Value(secondFactorKey{}).(string)
+			if err = c.VerifySecondFactor(ctx, id, code); errors.Is(err, totp.ErrRequired) {
+				return nil, errutil.Unauthorized("password-auth.totp-required", errutil.WithPublicMessage("Enter your authentication code")).Errorf("second factor required")
+			} else if err != nil {
+				return nil, errutil.Unauthorized("password-auth.totp-invalid", errutil.WithPublicMessage("Invalid or expired code")).Errorf("second factor verification failed")
+			}
+		}
 		return identity, nil
 	}
 

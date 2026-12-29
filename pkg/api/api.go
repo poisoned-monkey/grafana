@@ -299,6 +299,10 @@ func (hs *HTTPServer) registerRoutes() {
 			userRoute.Delete("/stars/dashboard/uid/:uid", routing.Wrap(hs.starApi.UnstarDashboardByUID)) //nolint:staticcheck // legacy plumbing
 
 			userRoute.Put("/password", routing.Wrap(hs.ChangeUserPassword))
+			if hs.Cfg.TOTPEnabled && hs.Cfg.AddChangePasswordLink() {
+				userRoute.Get("/totp", routing.Wrap(hs.userTOTP))
+				userRoute.Post("/totp", routing.Wrap(hs.userTOTP))
+			}
 			userRoute.Get("/quotas", routing.Wrap(hs.GetUserQuotas))
 			userRoute.Get("/preferences", routing.Wrap(hs.GetUserPreferences))
 			userRoute.Put("/preferences", routing.Wrap(hs.UpdateUserPreferences))

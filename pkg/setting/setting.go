@@ -367,6 +367,7 @@ type Cfg struct {
 	AzureAuthEnabled                  bool
 	AzureSkipOrgRoleSync              bool
 	BasicAuthEnabled                  bool
+	TOTPEnabled                       bool
 	BasicAuthStrongPasswordPolicy     bool
 	AdminUser                         string
 	AdminPassword                     string
@@ -2247,6 +2248,7 @@ func readAuthSettings(iniFile *ini.File, cfg *Cfg) (err error) {
 
 	// basic auth
 	authBasic := iniFile.Section("auth.basic")
+	cfg.TOTPEnabled = authBasic.Key("totp_enabled").MustBool(false)
 	cfg.BasicAuthEnabled = authBasic.Key("enabled").MustBool(true)
 	cfg.BasicAuthStrongPasswordPolicy = authBasic.Key("password_policy").MustBool(false)
 

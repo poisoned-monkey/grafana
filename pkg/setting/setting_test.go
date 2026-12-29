@@ -61,6 +61,16 @@ func TestLoadingSettings(t *testing.T) {
 		require.Equal(t, "admin", cfg.AdminUser)
 		require.Equal(t, "", cfg.RendererCallbackUrl)
 		require.Equal(t, "TLS1.2", cfg.MinTLSVersion)
+		require.False(t, cfg.TOTPEnabled)
+	})
+
+	t.Run("TOTP can be enabled independently of HTTP Basic", func(t *testing.T) {
+		t.Setenv("GF_AUTH_BASIC_TOTP_ENABLED", "true")
+		t.Setenv("GF_AUTH_BASIC_ENABLED", "false")
+		cfg := NewCfg()
+		require.NoError(t, cfg.Load(CommandLineArgs{HomePath: "../../"}))
+		require.True(t, cfg.TOTPEnabled)
+		require.False(t, cfg.BasicAuthEnabled)
 	})
 
 	t.Run("default.ini should have no semi-colon commented entries", func(t *testing.T) {
